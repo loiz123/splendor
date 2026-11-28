@@ -1,0 +1,34 @@
+# ============================================
+# Render.com Infrastructure as Code
+# 部署 Splendor 游戏后端（Socket.IO 服务器）
+# ============================================
+#
+# 使用方式：
+#   1. 将本仓库连接到 Render
+#   2. Render 会自动检测 render.yaml
+#   3. 或者手动创建 Web Service，参照下面的配置
+#
+# 环境变量（需在 Render Dashboard 设置）：
+#   CLIENT_URL   - 前端域名，用于 CORS（必填）
+#                  例如：https://splendor-game.vercel.app
+#   PORT         - Render 会自动注入，无需手动设置
+# ============================================
+
+services:
+  # Socket.IO 游戏服务器
+  - type: web
+    name: splendor-server
+    runtime: docker
+    branch: main
+    region: singapore # oregon / singapore / frankfurt
+    plan: free
+
+    dockerfilePath: ./Dockerfile
+
+    envVars:
+      - key: CLIENT_URL
+        sync: false # 在 Render Dashboard 中手动设置
+      - key: PORT
+        value: 3001
+
+    healthCheckPath: /health

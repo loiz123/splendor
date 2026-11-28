@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Splendor — 璀璨宝石 Icon</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=Inter:wght@300;500;600&display=swap" rel="stylesheet" />
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      min-height: 100vh;
+      background: #0f172a;
+      background-image:
+        radial-gradient(ellipse at 20% 50%, rgba(59,130,246,0.08) 0%, transparent 60%),
+        radial-gradient(ellipse at 80% 50%, rgba(244,63,94,0.08) 0%, transparent 60%),
+        radial-gradient(ellipse at 50% 0%, rgba(251,191,36,0.05) 0%, transparent 50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Inter', sans-serif;
+      color: #f8fafc;
+      padding: 2rem;
+    }
+
+    .container {
+      max-width: 720px;
+      width: 100%;
+      text-align: center;
+    }
+
+    h1 {
+      font-family: 'Playfair Display', serif;
+      font-size: 3.5rem;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      margin-bottom: 0.25rem;
+    }
+    .subtitle {
+      font-size: 1rem;
+      font-weight: 300;
+      color: #94a3b8;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      margin-bottom: 3rem;
+    }
+
+    .gem-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 2rem;
+      flex-wrap: wrap;
+      margin-bottom: 3rem;
+    }
+
+    .gem-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .gem-card .label {
+      font-size: 0.75rem;
+      font-weight: 500;
+      color: #64748b;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+
+    .gem-icon {
+      border-radius: 12px;
+      background: #1e293b;
+      box-shadow:
+        0 4px 24px rgba(0,0,0,0.4),
+        inset 0 1px 0 rgba(255,255,255,0.06);
+      padding: 6px;
+    }
+    .gem-icon.size-24 { width: 24px; height: 24px; padding: 2px; }
+    .gem-icon.size-32 { width: 32px; height: 32px; padding: 3px; }
+    .gem-icon.size-48 { width: 48px; height: 48px; padding: 4px; }
+    .gem-icon.size-96 { width: 96px; height: 96px; padding: 6px; }
+    .gem-icon.size-192 { width: 192px; height: 192px; padding: 10px; }
+
+    .palette-section {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 16px;
+      padding: 1.5rem 2rem;
+      margin-bottom: 3rem;
+    }
+    .palette-section h3 {
+      font-family: 'Playfair Display', serif;
+      font-size: 0.85rem;
+      color: #94a3b8;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      margin-bottom: 1rem;
+    }
+    .palette-grid {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 1.25rem;
+      flex-wrap: wrap;
+    }
+    .palette-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.35rem;
+    }
+    .palette-dot {
+      width: 36px;
+      height: 36px;
+      border-radius: 9999px;
+      border: 2px solid rgba(255,255,255,0.08);
+      box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+    }
+    .palette-name {
+      font-size: 0.65rem;
+      color: #64748b;
+      font-weight: 500;
+    }
+
+    .gradient-bar {
+      margin-top: 3rem;
+      height: 3px;
+      width: 180px;
+      border-radius: 2px;
+      background: linear-gradient(90deg, #10b981, #f43f5e, #1e293b, #3b82f6, #f8fafc, #fbbf24);
+      opacity: 0.5;
+    }
+
+    .description {
+      margin-top: 1.5rem;
+      font-size: 0.85rem;
+      line-height: 1.6;
+      color: #94a3b8;
+      max-width: 480px;
+    }
+    .description strong { color: #f8fafc; font-weight: 500; }
+
+    code {
+      font-size: 0.75rem;
+      color: #64748b;
+      background: #1e293b;
+      padding: 0.15em 0.5em;
+      border-radius: 4px;
+      border: 1px solid #334155;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>✦ Splendor</h1>
+    <p class="subtitle">璀璨宝石 · App Icon</p>
+
+    <!-- Size showcase -->
+    <div class="gem-row">
+      <div class="gem-card">
+        <div class="gem-icon size-24">
+          <svg viewBox="0 0 96 96" width="24" height="24"><use href="#gem-svg" /></svg>
+        </div>
+        <span class="label">Favicon</span>
+      </div>
+      <div class="gem-card">
+        <div class="gem-icon size-32">
+          <svg viewBox="0 0 96 96" width="32" height="32"><use href="#gem-svg" /></svg>
+        </div>
+        <span class="label">Tab</span>
+      </div>
+      <div class="gem-card">
+        <div class="gem-icon size-48">
+          <svg viewBox="0 0 96 96" width="48" height="48"><use href="#gem-svg" /></svg>
+        </div>
+        <span class="label">App icon</span>
+      </div>
+      <div class="gem-card">
+        <div class="gem-icon size-96">
+          <svg viewBox="0 0 96 96" width="96" height="96"><use href="#gem-svg" /></svg>
+        </div>
+        <span class="label">Preview</span>
+      </div>
+    </div>
+
+    <!-- Hero icon -->
+    <div class="gem-icon size-192" style="margin:0 auto 3rem;">
+      <svg viewBox="0 0 96 96" width="192" height="192"><use href="#gem-svg" /></svg>
+    </div>
+
+    <!-- Color palette -->
+    <div class="palette-section">
+      <h3>五种宝石 · 五色切面</h3>
+      <div class="palette-grid">
+        <div class="palette-item">
+          <div class="palette-dot" style="background:#10b981;"></div>
+          <span class="palette-name">Emerald</span>
+        </div>
+        <div class="palette-item">
+          <div class="palette-dot" style="background:#f43f5e;"></div>
+          <span class="palette-name">Ruby</span>
+        </div>
+        <div class="palette-item">
+          <div class="palette-dot" style="background:#1e293b;border-color:rgba(255,255,255,0.2);"></div>
+          <span class="palette-name">Onyx</span>
+        </div>
+        <div class="palette-item">
+          <div class="palette-dot" style="background:#3b82f6;"></div>
+          <span class="palette-name">Sapphire</span>
+        </div>
+        <div class="palette-item">
+          <div class="palette-dot" style="background:#f8fafc;"></div>
+          <span class="palette-name">Diamond</span>
+        </div>
+        <div class="palette-item">
+          <div class="palette-dot" style="background:#fbbf24;"></div>
+          <span class="palette-name">Gold</span>
+        </div>
+      </div>
+    </div>
+
+    <p class="description">
+      采用 <strong>Brilliant Cut</strong>（明亮式切割）设计理念，<br />
+      以五边形轮廓划分五大宝石色域，<br />
+      每个色域内切为 <strong>内三角亮面</strong> + <strong>外四边暗面</strong>，<br />
+      营造深邃的 3D 刻面光影效果。<br />
+      金色镶边与顶部高光点缀奢华质感。
+    </p>
+
+    <div class="gradient-bar"></div>
+
+    <p style="margin-top:1.5rem;font-size:0.75rem;color:#475569;">
+      适用于 <code>public/icon.svg</code> · <code>public/favicon.svg</code>
+    </p>
+  </div>
+
+  <svg style="display:none;">
+    <defs>
+      <linearGradient id="shimmer" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#ffffff" stop-opacity="0.25" />
+        <stop offset="50%" stop-color="#ffffff" stop-opacity="0" />
+      </linearGradient>
+      <linearGradient id="goldShine" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#fcd34d" />
+        <stop offset="50%" stop-color="#fbbf24" />
+        <stop offset="100%" stop-color="#b45309" />
+      </linearGradient>
+    </defs>
+    <g id="gem-svg">
+      <circle cx="48" cy="48" r="48" fill="#0f172a" />
+      <circle cx="48" cy="48" r="45" fill="url(#goldShine)" />
+      <circle cx="48" cy="48" r="42" fill="#0f172a" />
+      <circle cx="48" cy="48" r="42" fill="none" stroke="#fbbf24" stroke-width="2" opacity="0.6" />
+      <!-- Emerald (top-right) -->
+      <polygon points="48,48 48,29 66,42" fill="#34d399" />
+      <polygon points="48,29 48,10 84,36 66,42" fill="#059669" />
+      <!-- Ruby (right) -->
+      <polygon points="48,48 66,42 59,64" fill="#fb7185" />
+      <polygon points="66,42 84,36 70,79 59,64" fill="#e11d48" />
+      <!-- Onyx (bottom) -->
+      <polygon points="48,48 59,64 37,64" fill="#475569" />
+      <polygon points="59,64 70,79 26,79 37,64" fill="#0f172a" />
+      <!-- Sapphire (left) -->
+      <polygon points="48,48 37,64 30,42" fill="#60a5fa" />
+      <polygon points="37,64 26,79 12,36 30,42" fill="#2563eb" />
+      <!-- Diamond (top) -->
+      <polygon points="48,48 30,42 48,29" fill="#ffffff" />
+      <polygon points="30,42 12,36 48,10 48,29" fill="#cbd5e1" />
+      <polygon points="48,48 48,10 84,36 70,79 26,79 12,36" fill="url(#shimmer)" />
+      <polygon points="48,10 84,36 70,79 26,79 12,36" fill="none" stroke="#fbbf24" stroke-width="1.5" opacity="0.7" />
+      <polygon points="48,10 55,18 50,15 48,12" fill="#ffffff" opacity="0.35" />
+      <circle cx="48" cy="18" r="1.5" fill="#ffffff" opacity="0.6" />
+      <circle cx="38" cy="25" r="1" fill="#ffffff" opacity="0.4" />
+      <circle cx="60" cy="28" r="1" fill="#ffffff" opacity="0.35" />
+    </g>
+  </svg>
+</body>
+</html>
