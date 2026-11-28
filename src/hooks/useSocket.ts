@@ -4,7 +4,7 @@ import { useEffect, useRef, useCallback, useState, useMemo } from 'react';
 import { Socket } from 'socket.io-client';
 import { toast } from 'react-hot-toast';
 import { useGameStore } from '@/store/useGameStore';
-import { ClientToServerEvents, ServerToClientEvents, GameAction, RoomState, LobbyRoomInfo } from '@/types/socket';
+import { ClientToServerEvents, ServerToClientEvents, GameAction, RoomState, LobbyRoomInfo, PlayerCount } from '@/types/socket';
 import { GameState } from '@/types/game';
 import { socketManager } from '@/lib/socketManager';
 import { useTranslations } from 'next-intl';
@@ -233,7 +233,7 @@ export function useSocket(serverUrl: string, options: UseSocketOptions = {}) {
   }, []);
 
   // 创建房间
-  const createRoom = useCallback((playerName: string, playerCount: 2 | 3 | 4, password?: string) => {
+  const createRoom = useCallback((playerName: string, playerCount: PlayerCount, password?: string) => {
     return new Promise<string>((resolve, reject) => {
       socketRef.current?.emit('room:create', { playerName, playerCount, password }, (response) => {
         if (response.success && response.roomId) {

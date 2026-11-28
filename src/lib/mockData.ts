@@ -27,19 +27,25 @@ export const createInitialGameState = (players: Player[]): GameState => {
     level3: level3Deck.splice(0, 4),
   };
 
-  const selectedNobles = shuffle(allNobles).slice(0, players.length + 1);
+  const selectedNobles = shuffle(allNobles).slice(0, Math.min(allNobles.length, players.length + 1));
+
+  // Scale gem bank by player count (official 2-4p + extended 5-6p house rules)
+  const gemCountByPlayers: Record<number, number> = { 2: 4, 3: 5, 4: 7, 5: 9, 6: 11 };
+  const goldCountByPlayers: Record<number, number> = { 2: 5, 3: 5, 4: 5, 5: 7, 6: 8 };
+  const gemCount = gemCountByPlayers[players.length] ?? 7;
+  const goldCount = goldCountByPlayers[players.length] ?? 5;
 
   return {
     roomId: 'mock-room',
     players,
     currentPlayerIndex: 0,
     bank: {
-      diamond: 7,
-      sapphire: 7,
-      emerald: 7,
-      ruby: 7,
-      onyx: 7,
-      gold: 5,
+      diamond: gemCount,
+      sapphire: gemCount,
+      emerald: gemCount,
+      ruby: gemCount,
+      onyx: gemCount,
+      gold: goldCount,
     },
     decks: {
       level1: level1Deck,

@@ -1,10 +1,12 @@
 import { GameState, GemColor } from './game';
 
+export type PlayerCount = 2 | 3 | 4 | 5 | 6;
+
 // ========== 客户端 → 服务端事件 ==========
 export interface ClientToServerEvents {
   // 房间操作
   'room:create': (
-    payload: { playerName: string; playerCount: 2 | 3 | 4; password?: string },
+    payload: { playerName: string; playerCount: PlayerCount; password?: string },
     callback: (response: { success: boolean; roomId?: string; error?: string }) => void,
   ) => void;
   'room:join': (
@@ -68,7 +70,7 @@ export interface RoomState {
   roomId: string;
   hostId: string;
   players: PlayerInfo[];
-  maxPlayers: 2 | 3 | 4;
+  maxPlayers: PlayerCount;
   status: 'waiting' | 'playing' | 'finished';
   gameState?: GameState;
   hasPassword: boolean; // 是否设置了密码（不携带密码原文）
@@ -88,7 +90,7 @@ export interface Room {
   roomId: string;
   hostId: string;
   players: Map<string, PlayerInfo>; // playerId -> PlayerInfo
-  maxPlayers: 2 | 3 | 4;
+  maxPlayers: PlayerCount;
   status: 'waiting' | 'playing' | 'finished';
   gameState: GameState | null;
   createdAt: Date;
@@ -100,7 +102,7 @@ export interface LobbyRoomInfo {
   roomId: string;
   hostName: string;
   playerCount: number;
-  maxPlayers: 2 | 3 | 4;
+  maxPlayers: PlayerCount;
   status: 'waiting' | 'playing';
   hasPassword: boolean;
   createdAt: number;
