@@ -1,5 +1,5 @@
 import { nanoid, customAlphabet } from 'nanoid';
-import { Room, PlayerInfo, RoomState, LobbyRoomInfo, PlayerCount } from '../types/socket';
+import { Room, PlayerInfo, RoomState, LobbyRoomInfo } from '../types/socket';
 
 // 自定义房间号字符集: a-z (除了l) + 0-9，全部小写
 const generateRoomId = customAlphabet('abcdefghijkmnopqrstuvwxyz0123456789', 8);
@@ -15,10 +15,9 @@ export class RoomManager {
   createRoom(
     socketId: string,
     playerName: string,
-    maxPlayers: PlayerCount,
+    maxPlayers: 2 | 3 | 4,
     password?: string,
   ): { room: Room; playerId: string } {
-    const validMaxPlayers = ([2, 3, 4, 5, 6].includes(maxPlayers) ? maxPlayers : 4) as PlayerCount;
     const roomId = generateRoomId();
     const playerId = nanoid();
     const trimmedPassword = password?.trim();
@@ -35,7 +34,7 @@ export class RoomManager {
       roomId,
       hostId: playerId,
       players: new Map([[playerId, player]]),
-      maxPlayers: validMaxPlayers,
+      maxPlayers,
       status: 'waiting',
       gameState: null,
       createdAt: new Date(),

@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { nanoid } from 'nanoid';
 import { useGameStore } from '@/store/useGameStore';
 import { useSocket } from '@/hooks/useSocket';
-import { RoomState, PlayerCount } from '@/types/socket';
+import { RoomState } from '@/types/socket';
 import { toast } from 'react-hot-toast';
 import { getOrGenerateUsername, saveUsername } from '@/utils/username';
 import { getSocketUrl } from '@/lib/socketUrl';
@@ -33,7 +33,7 @@ export default function LobbyPage() {
   const [roomCodeInput, setRoomCodeInput] = useState('');
   const [joinPasswordInput, setJoinPasswordInput] = useState('');
   const [createPasswordInput, setCreatePasswordInput] = useState('');
-  const [playerCount, setPlayerCount] = useState<PlayerCount>(2);
+  const [playerCount, setPlayerCount] = useState<2 | 3 | 4>(2);
   const [gameMode, setGameMode] = useState<GameMode>('offline');
   const [isLoading, setIsLoading] = useState(false);
   const [guideKey, setGuideKey] = useState(0);
@@ -225,12 +225,12 @@ export default function LobbyPage() {
           {gameMode === 'online' && (
             <div>
               <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 ml-1 mb-2">{t('playerCount')}</label>
-              <div className="grid grid-cols-5 gap-1.5">
-                {([2, 3, 4, 5, 6] as const).map((count) => (
+              <div className="flex gap-2">
+                {([2, 3, 4] as const).map((count) => (
                   <button
                     key={count}
                     onClick={() => setPlayerCount(count)}
-                    className={`whitespace-nowrap py-2 px-1.5 text-sm rounded-lg font-medium transition-all ${
+                    className={`flex-1 whitespace-nowrap py-2 px-4 rounded-lg font-medium transition-all ${
                       playerCount === count
                         ? 'bg-indigo-600 text-white shadow-sm'
                         : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-600'

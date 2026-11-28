@@ -563,11 +563,7 @@ export default function Board({ isOnlineMode = false, socket }: BoardProps = {})
       </div>
 
       {/* 底部：玩家状态栏 */}
-      <div
-        className={`mt-auto grid grid-cols-2 gap-2 md:gap-4 pb-4 md:pb-8 ${
-          gameState.players.length > 4 ? 'md:grid-cols-3' : 'md:grid-cols-4'
-        }`}
-      >
+      <div className="mt-auto grid grid-cols-2 md:grid-cols-4 gap-2 md:gap-4 pb-4 md:pb-8">
         {gameState.players.map((player) => {
           const isCurrent = gameState.players[gameState.currentPlayerIndex].id === player.id;
           const isMe = player.id === me.id;
