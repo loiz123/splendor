@@ -11,7 +11,7 @@ WORKDIR /app
 
 # 使用根 package.json（包含服务端所需的所有依赖）
 COPY package.json pnpm-lock.yaml ./
-RUN pnpm install --frozen-lockfile
+RUN pnpm install --frozen-lockfile --ignore-scripts
 
 COPY tsconfig.json tsconfig.server.json ./
 COPY src/ ./src/
