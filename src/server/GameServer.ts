@@ -45,7 +45,8 @@ export class GameServer {
     }));
 
     // 创建初始游戏状态
-    const gameState = createInitialGameState(players);
+    const turnTimeLimitMs = room.turnTimeLimit === null ? null : room.turnTimeLimit * 1000;
+    const gameState = createInitialGameState(players, turnTimeLimitMs);
     gameState.roomId = roomId;
 
     // 更新房间状态
@@ -282,11 +283,15 @@ export class GameServer {
   private startTurnTimer(roomId: string): void {
     this.clearTurnTimer(roomId);
 
-    const timer = setTimeout(() => {
-      const room = this.roomManager.getRoom(roomId);
-      if (!room?.gameState || room.gameState.gameStatus !== 'playing') return;
+    const room = this.roomManager.getRoom(roomId);
+    const limitMs = room?.gameState?.turnTimeLimit;
+    if (limitMs === null) return; // Unlimited turn time
 
-      const currentPlayer = room.gameState.players[room.gameState.currentPlayerIndex];
+    const timer = setTimeout(() => {
+      const currentRoom = this.roomManager.getRoom(roomId);
+      if (!currentRoom?.gameState || currentRoom.gameState.gameStatus !== 'playing') return;
+
+      const currentPlayer = currentRoom.gameState.players[currentRoom.gameState.currentPlayerIndex];
       console.log(`[GameServer] Turn timer expired for ${currentPlayer.name} in room ${roomId}`);
 
       try {
@@ -294,7 +299,7 @@ export class GameServer {
       } catch (error) {
         console.error('[GameServer] Auto pass turn failed:', error);
       }
-    }, TURN_TIME_LIMIT);
+    }, limitMs ?? TURN_TIME_LIMIT);
 
     this.turnTimers.set(roomId, timer);
   }

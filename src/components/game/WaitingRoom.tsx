@@ -112,12 +112,17 @@ export default function WaitingRoom({
             </button>
           </div>
 
-          <button
-            onClick={copyShareLink}
-            className="text-sm text-indigo-600 hover:text-indigo-700 hover:underline transition-all"
-          >
-            📋 {t('copyShareLink')}
-          </button>
+          <div className="flex items-center justify-center gap-3">
+            <button
+              onClick={copyShareLink}
+              className="text-sm text-indigo-600 hover:text-indigo-700 hover:underline transition-all"
+            >
+              📋 {t('copyShareLink')}
+            </button>
+            <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300">
+              ⏱ {roomState.turnTimeLimit === null ? '∞' : `${roomState.turnTimeLimit}s`}
+            </span>
+          </div>
         </div>
 
         {/* 用户名编辑 */}

@@ -405,7 +405,11 @@ export default function Board({ isOnlineMode = false, socket }: BoardProps = {})
         </div>
 
         <div className="fixed top-2 right-14 z-40 md:static md:z-auto">
-          <TurnTimer turnStartTime={gameState.turnStartTime} isMyTurn={isMyTurn} />
+          <TurnTimer
+            turnStartTime={gameState.turnStartTime}
+            turnTimeLimit={gameState.turnTimeLimit}
+            isMyTurn={isMyTurn}
+          />
         </div>
       </div>
 

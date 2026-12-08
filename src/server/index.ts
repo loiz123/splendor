@@ -64,9 +64,9 @@ io.on('connection', (socket) => {
   // ========== 房间操作 ==========
 
   // 创建房间
-  socket.on('room:create', ({ playerName, playerCount, password }, callback) => {
+  socket.on('room:create', ({ playerName, playerCount, password, turnTimeLimit }, callback) => {
     try {
-      const { room, playerId } = roomManager.createRoom(socket.id, playerName, playerCount, password);
+      const { room, playerId } = roomManager.createRoom(socket.id, playerName, playerCount, password, turnTimeLimit);
 
       // 加入 Socket.io 房间
       socket.join(room.roomId);

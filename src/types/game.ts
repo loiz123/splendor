@@ -46,6 +46,7 @@ export interface GameState {
   nobles: Noble[];
   turnCount: number;
   turnStartTime: number;
+  turnTimeLimit?: number | null;
   isLastRound: boolean;
   gameStatus: 'waiting' | 'playing' | 'finished';
   winnerId: string | null;

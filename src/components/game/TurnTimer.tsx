@@ -5,27 +5,47 @@ import { TURN_TIME_LIMIT } from '@/constants/config';
 
 interface TurnTimerProps {
   turnStartTime: number;
+  turnTimeLimit?: number | null;
   isMyTurn: boolean;
 }
 
-export default function TurnTimer({ turnStartTime, isMyTurn }: TurnTimerProps) {
+export default function TurnTimer({ turnStartTime, turnTimeLimit, isMyTurn }: TurnTimerProps) {
+  const isUnlimited = turnTimeLimit === null;
+  const effectiveLimit = turnTimeLimit ?? TURN_TIME_LIMIT;
+
   const [remaining, setRemaining] = useState(() => {
+    if (isUnlimited) return 0;
     const elapsed = Date.now() - turnStartTime;
-    return Math.max(0, Math.ceil((TURN_TIME_LIMIT - elapsed) / 1000));
+    return Math.max(0, Math.ceil((effectiveLimit - elapsed) / 1000));
   });
 
   useEffect(() => {
+    if (isUnlimited) return;
     const update = () => {
       const elapsed = Date.now() - turnStartTime;
-      setRemaining(Math.max(0, Math.ceil((TURN_TIME_LIMIT - elapsed) / 1000)));
+      setRemaining(Math.max(0, Math.ceil((effectiveLimit - elapsed) / 1000)));
     };
 
     update();
     const interval = setInterval(update, 1000);
     return () => clearInterval(interval);
-  }, [turnStartTime]);
+  }, [turnStartTime, effectiveLimit, isUnlimited]);
 
-  const total = TURN_TIME_LIMIT / 1000;
+  if (isUnlimited) {
+    return (
+      <div className="flex items-center gap-2">
+        <div
+          className={`relative w-11 h-11 flex items-center justify-center rounded-full border-[3px] ${
+            isMyTurn ? 'border-indigo-500 text-indigo-600 dark:text-indigo-400' : 'border-slate-300 dark:border-slate-600 text-slate-500'
+          }`}
+        >
+          <span className="text-lg font-bold leading-none">∞</span>
+        </div>
+      </div>
+    );
+  }
+
+  const total = effectiveLimit / 1000;
   const progress = remaining / total;
   const isUrgent = remaining <= 10;
   const isCritical = remaining <= 5;

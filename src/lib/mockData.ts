@@ -1,6 +1,7 @@
 import { DevelopmentCard, Noble, GemColor, BaseGemColor, GameState, Player } from '@/types/game';
 import { nanoid } from 'nanoid';
 import { getAllDevelopmentCards, getAllNobles } from './gameData';
+import { TURN_TIME_LIMIT } from '../constants/config';
 
 const COLORS: BaseGemColor[] = ['diamond', 'sapphire', 'emerald', 'ruby', 'onyx'];
 
@@ -13,7 +14,7 @@ const shuffle = <T>(array: T[]): T[] => {
   return result;
 };
 
-export const createInitialGameState = (players: Player[]): GameState => {
+export const createInitialGameState = (players: Player[], turnTimeLimit?: number | null): GameState => {
   const allCards = getAllDevelopmentCards();
   const allNobles = getAllNobles();
 
@@ -50,6 +51,7 @@ export const createInitialGameState = (players: Player[]): GameState => {
     nobles: selectedNobles,
     turnCount: 0,
     turnStartTime: Date.now(),
+    turnTimeLimit: turnTimeLimit === undefined ? TURN_TIME_LIMIT : turnTimeLimit,
     isLastRound: false,
     gameStatus: 'playing',
     winnerId: null,
