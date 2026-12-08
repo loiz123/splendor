@@ -17,6 +17,7 @@ import { toast } from 'react-hot-toast';
 import { useTranslations, useLocale } from 'next-intl';
 import GameGuide from '@/components/game/GameGuide';
 import GamePageActions from '@/components/game/GamePageActions';
+import ChatWidget from '@/components/game/ChatWidget';
 
 export default function GamePage() {
   const { gameState, setGameState, me, resetGame } = useGameStore();
@@ -275,6 +276,12 @@ export default function GamePage() {
               onLeaveRoom={handleBackToLobby}
               onToggleReady={handleToggleReady}
               onChangeName={handleChangeName}
+              activeBubbles={socket.activeBubbles}
+            />
+            <ChatWidget
+              messages={socket.chatMessages}
+              myPlayerId={socket.playerId || ''}
+              onSend={socket.sendChatMessage}
             />
             <GameGuide key={guideKey} isOpen={isGuideOpen} onClose={() => setIsGuideOpen(false)} />
             <GamePageActions
@@ -293,6 +300,11 @@ export default function GamePage() {
         return (
           <main className="min-h-screen bg-slate-50 dark:bg-slate-900 overflow-x-hidden">
             <Board isOnlineMode={true} socket={socket} />
+            <ChatWidget
+              messages={socket.chatMessages}
+              myPlayerId={socket.playerId || ''}
+              onSend={socket.sendChatMessage}
+            />
             <GameGuide key={guideKey} isOpen={isGuideOpen} onClose={() => setIsGuideOpen(false)} />
             <GamePageActions
               onOpenGuide={() => {

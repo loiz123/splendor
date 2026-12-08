@@ -3,12 +3,15 @@ import { RoomManager } from './RoomManager';
 import { GameAction, ClientToServerEvents, ServerToClientEvents } from '../types/socket';
 import { GameState, Player, DevelopmentCard, GemColor } from '../types/game';
 import { GameActions } from '../engine/actions';
+import { SimpleAI } from '../engine/ai';
 import { createInitialGameState } from '../lib/mockData';
-import { TURN_TIME_LIMIT } from '../constants/config';
+import { TURN_TIME_LIMIT, TIME_AI_THINKING, DISCONNECT_AI_DELAY } from '../constants/config';
 import { broadcastLobbyList } from './lobbyUtils';
 
 export class GameServer {
   private turnTimers: Map<string, ReturnType<typeof setTimeout>> = new Map();
+  private disconnectTimers: Map<string, ReturnType<typeof setTimeout>> = new Map();
+  private aiMoveTimers: Map<string, ReturnType<typeof setTimeout>> = new Map();
 
   constructor(
     private roomManager: RoomManager,
@@ -55,6 +58,9 @@ export class GameServer {
 
     // 重置所有玩家的准备状态
     this.roomManager.resetReadyStates(roomId);
+    for (const p of room.players.values()) {
+      p.isAIControlled = false;
+    }
 
     // 广播游戏开始
     this.io.to(roomId).emit('game:start', { gameState });
@@ -64,6 +70,7 @@ export class GameServer {
 
     // 启动回合计时器
     this.startTurnTimer(roomId);
+    this.maybeScheduleAIMove(roomId);
 
     console.log(`[GameServer] Game started in room ${roomId} with ${players.length} players`);
   }
@@ -140,32 +147,15 @@ export class GameServer {
 
       // 检查游戏是否结束
       if (newState.gameStatus === 'finished') {
-        room.status = 'finished';
-        this.clearTurnTimer(roomId);
-        this.roomManager.resetReadyStates(roomId);
-        this.io.to(roomId).emit('game:end', {
-          winnerId: newState.winnerId!,
-          finalState: newState,
-        });
-
-        // 广播房间状态更新（重要！让客户端知道房间状态变为 finished）
-        const roomState = this.roomManager.getRoomState(roomId);
-        if (roomState) {
-          this.io.to(roomId).emit('room:updated', { roomState });
-        }
-
-        // 通知大厅列表更新（游戏结束的房间不再展示在大厅列表中）
-        broadcastLobbyList(this.io, this.roomManager);
-
-        console.log(`[GameServer] Game ended in room ${roomId}, winner: ${newState.winnerId}`);
+        this.finishGame(roomId, newState);
       } else if (action.type === 'update_pending_chips') {
-        // 预选筹码同步：不重启回合计时器，也不推进回合（防抖期间可能连续同步）
-        this.io.to(roomId).emit('game:state_update', { gameState: newState });
+        // Store pendingChips server-side for timeout auto-pick without broadcasting full gameState on every chip click
       } else {
         // 广播状态更新
         this.io.to(roomId).emit('game:state_update', { gameState: newState });
         // 重启回合计时器
         this.startTurnTimer(roomId);
+        this.maybeScheduleAIMove(roomId);
       }
 
       console.log(`[GameServer] Action ${action.type} by ${playerId} in room ${roomId}`);
@@ -313,5 +303,151 @@ export class GameServer {
       clearTimeout(existingTimer);
       this.turnTimers.delete(roomId);
     }
+  }
+
+  private clearAIMoveTimer(roomId: string): void {
+    const existing = this.aiMoveTimers.get(roomId);
+    if (existing) {
+      clearTimeout(existing);
+      this.aiMoveTimers.delete(roomId);
+    }
+  }
+
+  private clearDisconnectTimersForRoom(roomId: string): void {
+    const prefix = `${roomId}:`;
+    for (const [key, timer] of this.disconnectTimers.entries()) {
+      if (key.startsWith(prefix)) {
+        clearTimeout(timer);
+        this.disconnectTimers.delete(key);
+      }
+    }
+  }
+
+  private finishGame(roomId: string, finalState: GameState): void {
+    const room = this.roomManager.getRoom(roomId);
+    if (!room) return;
+    room.status = 'finished';
+    this.clearTurnTimer(roomId);
+    this.clearAIMoveTimer(roomId);
+    this.clearDisconnectTimersForRoom(roomId);
+    for (const p of room.players.values()) {
+      p.isAIControlled = false;
+    }
+    this.roomManager.resetReadyStates(roomId);
+    this.io.to(roomId).emit('game:end', {
+      winnerId: finalState.winnerId!,
+      finalState,
+    });
+    const roomState = this.roomManager.getRoomState(roomId);
+    if (roomState) {
+      this.io.to(roomId).emit('room:updated', { roomState });
+    }
+    broadcastLobbyList(this.io, this.roomManager);
+    console.log(`[GameServer] Game ended in room ${roomId}, winner: ${finalState.winnerId}`);
+  }
+
+  /**
+   * Start 30s grace timer when a player disconnects mid-game; AI takes over until they reconnect.
+   */
+  onPlayerDisconnected(roomId: string, playerId: string, delayMs: number = DISCONNECT_AI_DELAY): void {
+    const room = this.roomManager.getRoom(roomId);
+    if (!room || room.status !== 'playing') return;
+
+    const key = `${roomId}:${playerId}`;
+    const existing = this.disconnectTimers.get(key);
+    if (existing) clearTimeout(existing);
+
+    const timer = setTimeout(() => {
+      this.disconnectTimers.delete(key);
+      const currentRoom = this.roomManager.getRoom(roomId);
+      if (!currentRoom || currentRoom.status !== 'playing') return;
+
+      const player = currentRoom.players.get(playerId);
+      if (!player || player.isOnline) return;
+
+      player.isAIControlled = true;
+      const roomState = this.roomManager.getRoomState(roomId);
+      if (roomState) {
+        this.io.to(roomId).emit('room:updated', { roomState });
+      }
+      console.log(`[GameServer] AI took over for offline player ${player.name} in room ${roomId}`);
+      this.maybeScheduleAIMove(roomId);
+    }, delayMs);
+
+    this.disconnectTimers.set(key, timer);
+  }
+
+  /**
+   * Cancel disconnect grace timer and return control from AI back to the reconnected player.
+   */
+  onPlayerReconnected(roomId: string, playerId: string): void {
+    const key = `${roomId}:${playerId}`;
+    const existing = this.disconnectTimers.get(key);
+    if (existing) {
+      clearTimeout(existing);
+      this.disconnectTimers.delete(key);
+    }
+
+    const room = this.roomManager.getRoom(roomId);
+    if (!room) return;
+
+    const player = room.players.get(playerId);
+    if (player) {
+      player.isAIControlled = false;
+    }
+
+    // If this player is currently up, cancel any pending AI move so they play their own turn
+    const currentTurnPlayer = room.gameState?.players[room.gameState.currentPlayerIndex];
+    if (currentTurnPlayer?.id === playerId) {
+      this.clearAIMoveTimer(roomId);
+    } else if (room.status === 'playing') {
+      // If room had paused because everyone was offline, resume AI for whoever is currently up
+      this.maybeScheduleAIMove(roomId);
+    }
+  }
+
+  private maybeScheduleAIMove(roomId: string, delayMs: number = TIME_AI_THINKING): void {
+    this.clearAIMoveTimer(roomId);
+
+    const room = this.roomManager.getRoom(roomId);
+    if (!room || room.status !== 'playing' || !room.gameState) return;
+
+    // Pause AI if every player in the room is offline to avoid wasting server CPU
+    if (Array.from(room.players.values()).every((p) => !p.isOnline)) return;
+
+    const activePlayerId =
+      room.gameState.pendingDiscard?.playerId ?? room.gameState.players[room.gameState.currentPlayerIndex]?.id;
+    if (!activePlayerId) return;
+
+    const playerInfo = room.players.get(activePlayerId);
+    if (!playerInfo?.isAIControlled) return;
+
+    const timer = setTimeout(() => {
+      this.aiMoveTimers.delete(roomId);
+      const currentRoom = this.roomManager.getRoom(roomId);
+      if (!currentRoom || currentRoom.status !== 'playing' || !currentRoom.gameState) return;
+
+      const currentPlayerId =
+        currentRoom.gameState.pendingDiscard?.playerId ??
+        currentRoom.gameState.players[currentRoom.gameState.currentPlayerIndex]?.id;
+      const currentInfo = currentPlayerId ? currentRoom.players.get(currentPlayerId) : undefined;
+      if (!currentPlayerId || !currentInfo?.isAIControlled) return;
+
+      let nextState = SimpleAI.getBestAction(currentRoom.gameState, currentPlayerId);
+      if (nextState === currentRoom.gameState) {
+        nextState = GameActions.passTurn(currentRoom.gameState, currentPlayerId);
+      }
+
+      currentRoom.gameState = nextState;
+      if (nextState.gameStatus === 'finished') {
+        this.finishGame(roomId, nextState);
+      } else {
+        this.io.to(roomId).emit('game:state_update', { gameState: nextState });
+        this.startTurnTimer(roomId);
+        this.maybeScheduleAIMove(roomId);
+      }
+    }, delayMs);
+
+    this.aiMoveTimers.set(roomId, timer);
   }
 }

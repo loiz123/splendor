@@ -38,15 +38,18 @@ export const useAnimationStore = create<AnimationStore>((set, get) => ({
   frozenNobles: {},
 
   enqueue: (events) => {
-    const { isPlaying, currentAnimation } = get();
+    const { isPlaying, currentAnimation, queue } = get();
 
-    set((state) => ({
-      queue: [...state.queue, ...events],
-    }));
+    // Drop stale backlog if rapid turns pile up so the board stays responsive
+    if (queue.length >= 2) {
+      set({ queue: events, frozenSlots: {}, frozenReserved: {}, frozenNobles: {} });
+    } else {
+      set((state) => ({
+        queue: [...state.queue, ...events],
+      }));
+    }
 
-    // 如果当前没有动画在播放，立即开始
     if (!isPlaying && !currentAnimation) {
-      // 使用 setTimeout 确保 queue 已经更新
       setTimeout(() => get().startQueue(), 0);
     }
   },

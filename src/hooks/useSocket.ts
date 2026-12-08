@@ -4,7 +4,7 @@ import { useEffect, useRef, useCallback, useState, useMemo } from 'react';
 import { Socket } from 'socket.io-client';
 import { toast } from 'react-hot-toast';
 import { useGameStore } from '@/store/useGameStore';
-import { ClientToServerEvents, ServerToClientEvents, GameAction, RoomState, LobbyRoomInfo, TurnTimeLimitOption } from '@/types/socket';
+import { ClientToServerEvents, ServerToClientEvents, GameAction, RoomState, LobbyRoomInfo, TurnTimeLimitOption, ChatMessage } from '@/types/socket';
 import { GameState } from '@/types/game';
 import { socketManager } from '@/lib/socketManager';
 import { useTranslations } from 'next-intl';
@@ -28,6 +28,9 @@ export function useSocket(serverUrl: string, options: UseSocketOptions = {}) {
   const [playerId, setPlayerId] = useState<string | null>(null);
   const [roomId, setRoomId] = useState<string | null>(null);
   const [lobbyRooms, setLobbyRooms] = useState<LobbyRoomInfo[]>([]);
+  const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
+  const [activeBubbles, setActiveBubbles] = useState<Record<string, ChatMessage>>({});
+  const bubbleTimersRef = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
   const isReconnectingRef = useRef(false);
   const eventHandlersRegisteredRef = useRef(false);
   const t = useTranslations('Game');
@@ -180,6 +183,29 @@ export function useSocket(serverUrl: string, options: UseSocketOptions = {}) {
         toast.error(reason);
       };
 
+      const onChatMessage = ({ message }: { message: ChatMessage }) => {
+        setChatMessages((prev) => {
+          if (prev.some((m) => m.id === message.id)) return prev;
+          return [...prev, message].slice(-50);
+        });
+        setActiveBubbles((prev) => ({ ...prev, [message.playerId]: message }));
+        const existing = bubbleTimersRef.current[message.playerId];
+        if (existing) clearTimeout(existing);
+        bubbleTimersRef.current[message.playerId] = setTimeout(() => {
+          setActiveBubbles((prev) => {
+            if (prev[message.playerId]?.id !== message.id) return prev;
+            const next = { ...prev };
+            delete next[message.playerId];
+            return next;
+          });
+          delete bubbleTimersRef.current[message.playerId];
+        }, 5000);
+      };
+
+      const onChatHistory = ({ messages }: { messages: ChatMessage[] }) => {
+        setChatMessages(messages.slice(-50));
+      };
+
       // 注册所有事件监听器
       socket.on('connect', onConnect);
       socket.on('disconnect', onDisconnect);
@@ -196,6 +222,8 @@ export function useSocket(serverUrl: string, options: UseSocketOptions = {}) {
       socket.on('game:state_update', onGameStateUpdate);
       socket.on('game:end', onGameEnd);
       socket.on('game:action_rejected', onActionRejected);
+      socket.on('chat:message', onChatMessage);
+      socket.on('chat:history', onChatHistory);
 
       // Cleanup: 移除事件监听器并释放 Socket 引用
       return () => {
@@ -214,6 +242,10 @@ export function useSocket(serverUrl: string, options: UseSocketOptions = {}) {
         socket.off('game:state_update', onGameStateUpdate);
         socket.off('game:end', onGameEnd);
         socket.off('game:action_rejected', onActionRejected);
+        socket.off('chat:message', onChatMessage);
+        socket.off('chat:history', onChatHistory);
+        Object.values(bubbleTimersRef.current).forEach(clearTimeout);
+        bubbleTimersRef.current = {};
 
         eventHandlersRegisteredRef.current = false;
         socketManager.releaseSocket();
@@ -277,6 +309,10 @@ export function useSocket(serverUrl: string, options: UseSocketOptions = {}) {
     setRoomState(null);
     setPlayerId(null);
     setRoomId(null);
+    setChatMessages([]);
+    setActiveBubbles({});
+    Object.values(bubbleTimersRef.current).forEach(clearTimeout);
+    bubbleTimersRef.current = {};
 
     if (typeof window !== 'undefined') {
       localStorage.removeItem('splendor_player_id');
@@ -380,6 +416,18 @@ export function useSocket(serverUrl: string, options: UseSocketOptions = {}) {
     });
   }, []);
 
+  const sendChatMessage = useCallback((type: 'text' | 'gif', content: string) => {
+    return new Promise<void>((resolve, reject) => {
+      socketRef.current?.emit('chat:send', { type, content }, (response) => {
+        if (response.success) {
+          resolve();
+        } else {
+          reject(new Error(response.error || tRef.current('toastSendActionFailed')));
+        }
+      });
+    });
+  }, []);
+
   // 使用 useMemo 包装返回的对象，确保引用稳定
   return useMemo(
     () => ({
@@ -389,6 +437,8 @@ export function useSocket(serverUrl: string, options: UseSocketOptions = {}) {
       playerId,
       roomId,
       lobbyRooms,
+      chatMessages,
+      activeBubbles,
       connect,
       disconnect,
       createRoom,
@@ -401,6 +451,7 @@ export function useSocket(serverUrl: string, options: UseSocketOptions = {}) {
       changeName,
       subscribeLobby,
       unsubscribeLobby,
+      sendChatMessage,
     }),
     [
       isConnected,
@@ -408,6 +459,8 @@ export function useSocket(serverUrl: string, options: UseSocketOptions = {}) {
       playerId,
       roomId,
       lobbyRooms,
+      chatMessages,
+      activeBubbles,
       connect,
       disconnect,
       createRoom,
@@ -420,6 +473,7 @@ export function useSocket(serverUrl: string, options: UseSocketOptions = {}) {
       changeName,
       subscribeLobby,
       unsubscribeLobby,
+      sendChatMessage,
     ],
   );
 }

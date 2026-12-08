@@ -21,6 +21,7 @@ import { toast } from 'react-hot-toast';
 import { Check, X } from 'lucide-react';
 import { GemCostText } from './GemCostText';
 import TurnTimer from './TurnTimer';
+import { PlayerChatBubble } from './ChatWidget';
 import { detectAnimationEvents } from '@/utils/animationDiff';
 
 interface BoardProps {
@@ -327,7 +328,7 @@ export default function Board({ isOnlineMode = false, socket }: BoardProps = {})
           <h3 className="text-[10px] md:text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest ml-2">
             {t('nobles')}
           </h3>
-          <div className="flex gap-1.5 overflow-x-auto scrollbar-hide bg-white/40 dark:bg-slate-800/40 backdrop-blur-sm p-2 rounded-2xl border border-white/60 dark:border-slate-700/60 shadow-sm">
+          <div className="flex gap-1.5 overflow-x-auto scrollbar-hide bg-white/80 dark:bg-slate-800/80 p-2 rounded-2xl border border-white/60 dark:border-slate-700/60 shadow-sm">
             {(() => {
               // 合并实际贵族和冻结贵族，冻结的优先显示
               const displayNobles = gameState.nobles.map((noble) => {
@@ -419,7 +420,7 @@ export default function Board({ isOnlineMode = false, socket }: BoardProps = {})
           <h3 className="text-[10px] md:text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest ml-2">
             {t('board')}
           </h3>
-          <div className="flex flex-col gap-2 md:gap-6 p-1.5 md:p-6 rounded-2xl border bg-white/40 dark:bg-slate-800/40 backdrop-blur-sm border-white/60 dark:border-slate-700/60 shadow-sm">
+          <div className="flex flex-col gap-2 md:gap-6 p-1.5 md:p-6 rounded-2xl border bg-white/80 dark:bg-slate-800/80 border-white/60 dark:border-slate-700/60 shadow-sm">
             {[3, 2, 1].map((level) => (
               <div key={level} className="flex gap-1 md:gap-4 items-center">
                 <div
@@ -468,11 +469,10 @@ export default function Board({ isOnlineMode = false, socket }: BoardProps = {})
                           }}
                           transition={{
                             type: 'spring',
-                            stiffness: 200,
-                            damping: 25,
-                            delay: 0.1 * index,
+                            stiffness: 260,
+                            damping: 26,
+                            delay: 0.04 * index,
                           }}
-                          layout
                         >
                           <Card
                             card={displayCard}
@@ -511,7 +511,7 @@ export default function Board({ isOnlineMode = false, socket }: BoardProps = {})
         />
 
         {/* 右侧：筹码库 */}
-        <div className="flex flex-row md:flex-col md:w-[150px] gap-1 md:gap-4 p-1.5 md:p-6 rounded-2xl md:rounded-3xl border bg-white/40 dark:bg-slate-800/40 backdrop-blur-sm border-white/60 dark:border-slate-700/60 shadow-sm relative overflow-x-auto md:overflow-visible items-center">
+        <div className="flex flex-row md:flex-col md:w-[150px] gap-1 md:gap-4 p-1.5 md:p-6 rounded-2xl md:rounded-3xl border bg-white/80 dark:bg-slate-800/80 border-white/60 dark:border-slate-700/60 shadow-sm relative overflow-x-auto md:overflow-visible items-center">
           <h3 className="hidden md:block text-sm font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-2">
             {t('bank')}
           </h3>
@@ -571,6 +571,7 @@ export default function Board({ isOnlineMode = false, socket }: BoardProps = {})
         {gameState.players.map((player) => {
           const isCurrent = gameState.players[gameState.currentPlayerIndex].id === player.id;
           const isMe = player.id === me.id;
+          const isAIControlled = socket?.roomState?.players.find((p) => p.id === player.id)?.isAIControlled;
 
           return (
             <motion.div
@@ -578,10 +579,11 @@ export default function Board({ isOnlineMode = false, socket }: BoardProps = {})
               id={`player-status-${player.id}`}
               animate={isCurrent ? { y: -5 } : { y: 0 }}
               className={`
-                py-1 px-2.5 md:p-4 rounded-xl md:rounded-2xl border-2 transition-all
+                relative py-1 px-2.5 md:p-4 rounded-xl md:rounded-2xl border-2 transition-all
                 ${isCurrent ? 'bg-white dark:bg-slate-800 border-indigo-400 shadow-lg' : 'bg-white/80 dark:bg-slate-800/80 border-slate-200 dark:border-slate-700 shadow-sm'}
               `}
             >
+              <PlayerChatBubble message={socket?.activeBubbles?.[player.id]} />
               <div className="flex justify-between items-center gap-1 mb-1.5 md:mb-3">
                 <div className="flex min-w-0 items-center gap-1">
                   <span
@@ -589,6 +591,11 @@ export default function Board({ isOnlineMode = false, socket }: BoardProps = {})
                   >
                     {player.name} {isMe && t('youTag')}
                   </span>
+                  {isAIControlled && (
+                    <span className="shrink-0 rounded-full px-1.5 py-0.5 text-[8px] md:text-[10px] font-bold bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200">
+                      🤖 AI
+                    </span>
+                  )}
                   {isCurrent && (
                     <motion.span
                       initial={{ opacity: 0, scale: 0.8 }}

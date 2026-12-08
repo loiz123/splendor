@@ -207,5 +207,14 @@
       "lastRound": "最后一轮!",
       "youWin": "你赢了!"
     }
+  },
+  "Chat": {
+    "title": "房间聊天",
+    "button": "聊天",
+    "close": "关闭",
+    "empty": "还没有消息，打个招呼或发个 GIF 吧！",
+    "placeholder": "输入消息...",
+    "gifUrlPlaceholder": "粘贴 GIF 链接 (https://...)",
+    "send": "发送"
   }
 }

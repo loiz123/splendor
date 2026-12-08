@@ -207,5 +207,14 @@
       "lastRound": "Vòng cuối!",
       "youWin": "Bạn thắng!"
     }
+  },
+  "Chat": {
+    "title": "Trò chuyện phòng",
+    "button": "Chat",
+    "close": "Đóng",
+    "empty": "Chưa có tin nhắn nào. Gửi lời chào hoặc GIF!",
+    "placeholder": "Nhập tin nhắn...",
+    "gifUrlPlaceholder": "Dán đường dẫn GIF (https://...)",
+    "send": "Gửi"
   }
 }

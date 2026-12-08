@@ -57,6 +57,7 @@ const io = new Server<ClientToServerEvents, ServerToClientEvents>(httpServer, {
 // 初始化管理器
 const roomManager = new RoomManager();
 const gameServer = new GameServer(roomManager, io);
+const lastChatAt = new Map<string, number>();
 
 io.on('connection', (socket) => {
   console.log(`[Socket] Client connected: ${socket.id}`);
@@ -114,6 +115,10 @@ io.on('connection', (socket) => {
         playerId,
         roomState: roomManager.getRoomState(roomId)!,
       });
+
+      if (room.chatMessages.length > 0) {
+        socket.emit('chat:history', { messages: room.chatMessages });
+      }
 
       // 通知所有人房间更新
       io.to(roomId).emit('room:updated', {
@@ -184,6 +189,7 @@ io.on('connection', (socket) => {
         const room = roomManager.getRoom(roomId);
         if (!room) throw new Error('Room not found after reconnect');
 
+        gameServer.onPlayerReconnected(roomId, playerId);
         socket.join(roomId);
 
         // 发送当前房间状态
@@ -191,6 +197,10 @@ io.on('connection', (socket) => {
           playerId,
           roomState: roomManager.getRoomState(roomId)!,
         });
+
+        if (room.chatMessages.length > 0) {
+          socket.emit('chat:history', { messages: room.chatMessages });
+        }
 
         // 如果游戏正在进行，发送游戏状态
         if (room.gameState) {
@@ -311,9 +321,29 @@ io.on('connection', (socket) => {
     }
   });
 
+  // ========== 聊天操作 ==========
+  socket.on('chat:send', ({ type, content }, callback) => {
+    const now = Date.now();
+    const prev = lastChatAt.get(socket.id) || 0;
+    if (now - prev < 600) {
+      callback({ success: false, error: 'Bạn gửi tin nhắn quá nhanh' });
+      return;
+    }
+
+    try {
+      const { roomId, message } = roomManager.addChatMessage(socket.id, type, content);
+      lastChatAt.set(socket.id, now);
+      io.to(roomId).emit('chat:message', { message });
+      callback({ success: true });
+    } catch (error) {
+      callback({ success: false, error: (error as Error).message });
+    }
+  });
+
   // ========== 断开连接 ==========
 
   socket.on('disconnect', () => {
+    lastChatAt.delete(socket.id);
     console.log(`[Socket] Client disconnected: ${socket.id}`);
 
     const room = roomManager.getRoomBySocket(socket.id);
@@ -326,6 +356,7 @@ io.on('connection', (socket) => {
 
     // 通知其他玩家
     if (playerId) {
+      gameServer.onPlayerDisconnected(room.roomId, playerId);
       io.to(room.roomId).emit('room:updated', {
         roomState: roomManager.getRoomState(room.roomId)!,
       });

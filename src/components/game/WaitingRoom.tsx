@@ -1,6 +1,7 @@
 'use client';
 
-import { RoomState } from '@/types/socket';
+import { RoomState, ChatMessage } from '@/types/socket';
+import { PlayerChatBubble } from './ChatWidget';
 import { motion } from 'framer-motion';
 import { Copy, Check, Users, Edit2 } from 'lucide-react';
 import { useState } from 'react';
@@ -14,6 +15,7 @@ interface WaitingRoomProps {
   onLeaveRoom: () => void;
   onToggleReady: () => void;
   onChangeName?: (newName: string) => Promise<void>;
+  activeBubbles?: Record<string, ChatMessage>;
 }
 
 export default function WaitingRoom({
@@ -23,6 +25,7 @@ export default function WaitingRoom({
   onLeaveRoom,
   onToggleReady,
   onChangeName,
+  activeBubbles,
 }: WaitingRoomProps) {
   const t = useTranslations('Game');
   const [copied, setCopied] = useState(false);
@@ -196,7 +199,7 @@ export default function WaitingRoom({
                   initial={{ x: -20, opacity: 0 }}
                   animate={{ x: 0, opacity: 1 }}
                   className={`
-                    h-18 p-4 rounded-xl border-2 transition-all
+                    relative h-18 p-4 rounded-xl border-2 transition-all
                     ${
                       !player.isOnline
                         ? 'bg-slate-50 dark:bg-slate-700/30 border-slate-200 dark:border-slate-600 opacity-50'
@@ -206,6 +209,7 @@ export default function WaitingRoom({
                     }
                   `}
                 >
+                  <PlayerChatBubble message={activeBubbles?.[player.id]} />
                   <div className="flex items-center gap-3">
                     <div className={`w-3 h-3 rounded-full ${player.isOnline ? 'bg-green-500' : 'bg-slate-300 dark:bg-slate-500'}`} />
                     <div className="flex-1 min-w-0">

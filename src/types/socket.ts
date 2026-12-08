@@ -2,6 +2,15 @@ import { GameState, GemColor } from './game';
 
 export type TurnTimeLimitOption = 60 | 90 | null;
 
+export interface ChatMessage {
+  id: string;
+  playerId: string;
+  playerName: string;
+  type: 'text' | 'gif';
+  content: string;
+  timestamp: number;
+}
+
 // ========== 客户端 → 服务端事件 ==========
 export interface ClientToServerEvents {
   // 房间操作
@@ -31,6 +40,12 @@ export interface ClientToServerEvents {
   // 游戏操作
   'game:action': (payload: GameAction, callback: (response: { success: boolean; error?: string }) => void) => void;
   'game:start_request': () => void; // 房主请求开始游戏
+
+  // 聊天操作
+  'chat:send': (
+    payload: { type: 'text' | 'gif'; content: string },
+    callback: (response: { success: boolean; error?: string }) => void,
+  ) => void;
 }
 
 // 统一的游戏动作类型
@@ -61,6 +76,10 @@ export interface ServerToClientEvents {
   'game:state_update': (payload: { gameState: GameState }) => void;
   'game:end': (payload: { winnerId: string; finalState: GameState }) => void;
   'game:action_rejected': (payload: { reason: string }) => void;
+
+  // 聊天同步
+  'chat:message': (payload: { message: ChatMessage }) => void;
+  'chat:history': (payload: { messages: ChatMessage[] }) => void;
 }
 
 // ========== 数据模型 ==========
@@ -83,6 +102,7 @@ export interface PlayerInfo {
   name: string;
   isOnline: boolean;
   isReady: boolean;
+  isAIControlled?: boolean;
   socketId: string;
 }
 
@@ -97,6 +117,7 @@ export interface Room {
   gameState: GameState | null;
   createdAt: Date;
   password?: string; // 可选密码，仅服务端内部持有，不会发送给客户端
+  chatMessages: ChatMessage[];
 }
 
 // 大厅房间列表条目（用于房间列表展示，不包含密码原文/完整玩家信息）

@@ -207,5 +207,14 @@
       "lastRound": "Last Round!",
       "youWin": "You Win!"
     }
+  },
+  "Chat": {
+    "title": "Room Chat",
+    "button": "Chat",
+    "close": "Close",
+    "empty": "No messages yet. Say hi or send a GIF!",
+    "placeholder": "Type a message...",
+    "gifUrlPlaceholder": "Paste GIF URL (https://...)",
+    "send": "Send"
   }
 }

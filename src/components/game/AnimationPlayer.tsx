@@ -115,10 +115,8 @@ export default function AnimationPlayer() {
 
     if (newFlying.length > 0) {
       setActiveFlyingChips(newFlying);
-      // Wait for animation to finish (longest delay + duration)
-      // duration is ~0.6s
       const maxDelay = Math.max(...newFlying.map((f) => f.delay));
-      await delay((maxDelay + 0.8) * 1000);
+      await delay((maxDelay + 0.45) * 1000);
       setActiveFlyingChips([]);
     }
   };
@@ -153,7 +151,7 @@ export default function AnimationPlayer() {
     if (newFlying.length > 0) {
       setActiveFlyingChips(newFlying);
       const maxDelay = Math.max(...newFlying.map((f) => f.delay));
-      await delay((maxDelay + 0.8) * 1000);
+      await delay((maxDelay + 0.45) * 1000);
       setActiveFlyingChips([]);
     }
   };
@@ -187,28 +185,27 @@ export default function AnimationPlayer() {
 
     const newFlying: typeof activeFlyingChips = [];
 
-    (Object.entries(card.cost) as [BaseGemColor, number][]).forEach(([color, amount]) => {
+    (Object.entries(card.cost) as [BaseGemColor, number][]).forEach(([color, amount], idx) => {
       const playerChipEl = document.getElementById(`player-${playerId}-chip-${color}`);
       if (playerChipEl && (amount || 0) > 0) {
         const playerRect = playerChipEl.getBoundingClientRect();
-        for (let i = 0; i < (amount || 0); i++) {
-          newFlying.push({
-            id: `pay-${color}-${Date.now()}-${i}`,
-            color: color as GemColor,
-            start: { x: playerRect.left, y: playerRect.top },
-            end: {
-              x: cardRect.left + 6,
-              y: cardRect.top + cardRect.height / 2 + 6,
-            },
-            delay: i * 0.1,
-          });
-        }
+        // Cap to 1 chip per cost color so Tier 2/3 purchases don't spawn 10-14 simultaneous animations
+        newFlying.push({
+          id: `pay-${color}-${Date.now()}-${idx}`,
+          color: color as GemColor,
+          start: { x: playerRect.left, y: playerRect.top },
+          end: {
+            x: cardRect.left + 6,
+            y: cardRect.top + cardRect.height / 2 + 6,
+          },
+          delay: idx * 0.06,
+        });
       }
     });
 
     if (newFlying.length > 0) {
       setActiveFlyingChips(newFlying);
-      await delay(1000); // Wait for chips to fly
+      await delay(450);
       setActiveFlyingChips([]);
     }
 
@@ -241,7 +238,7 @@ export default function AnimationPlayer() {
       removeFrozenReserved(card.id);
     }
 
-    await delay(1500);
+    await delay(650);
     setPurchasingCardAnim(null);
   };
 
@@ -297,7 +294,7 @@ export default function AnimationPlayer() {
       removeFrozenSlot(slotKey);
     }
 
-    await delay(1200);
+    await delay(550);
     setReservingCardAnim(null);
   };
 
@@ -328,7 +325,7 @@ export default function AnimationPlayer() {
     // 移除冻结的贵族，让实际的 DOM 元素可以消失
     removeFrozenNoble(noble.id);
 
-    await delay(3000);
+    await delay(1100);
     setAcquiringNobleAnim(null);
   };
 
@@ -353,8 +350,8 @@ export default function AnimationPlayer() {
                 opacity: [1, 1, 0],
               }}
               transition={{
-                duration: 1.5,
-                times: [0, 0.6, 1],
+                duration: 0.65,
+                times: [0, 0.5, 1],
                 ease: 'easeOut',
               }}
               className="absolute w-24 md:w-32"
@@ -383,7 +380,7 @@ export default function AnimationPlayer() {
                 opacity: [1, 1, 0],
               }}
               transition={{
-                duration: 1.2,
+                duration: 0.55,
                 ease: 'easeInOut',
               }}
               className="absolute w-24 md:w-32"
@@ -413,7 +410,7 @@ export default function AnimationPlayer() {
                 opacity: [1, 1, 0],
               }}
               transition={{
-                duration: 2.5,
+                duration: 1.0,
                 times: [0, 0.2, 1],
                 ease: 'easeInOut',
               }}

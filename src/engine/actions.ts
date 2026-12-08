@@ -224,6 +224,7 @@ export class GameActions {
     state.currentPlayerIndex = nextIndex;
     state.turnCount++;
     state.turnStartTime = Date.now();
+    if (state.logs.length > 50) state.logs = state.logs.slice(-50);
     return state;
   }
 

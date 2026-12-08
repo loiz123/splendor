@@ -1,5 +1,5 @@
 import { nanoid, customAlphabet } from 'nanoid';
-import { Room, PlayerInfo, RoomState, LobbyRoomInfo, TurnTimeLimitOption } from '../types/socket';
+import { Room, PlayerInfo, RoomState, LobbyRoomInfo, TurnTimeLimitOption, ChatMessage } from '../types/socket';
 
 // 自定义房间号字符集: a-z (除了l) + 0-9，全部小写
 const generateRoomId = customAlphabet('abcdefghijkmnopqrstuvwxyz0123456789', 8);
@@ -43,6 +43,7 @@ export class RoomManager {
       gameState: null,
       createdAt: new Date(),
       password: trimmedPassword || undefined,
+      chatMessages: [],
     };
 
     this.rooms.set(roomId, room);
@@ -267,6 +268,57 @@ export class RoomManager {
    */
   getRoom(roomId: string): Room | undefined {
     return this.rooms.get(roomId);
+  }
+
+  /**
+   * Validate and append a chat message to the room (keeps last 50 messages)
+   */
+  addChatMessage(socketId: string, type: 'text' | 'gif', rawContent: string): { roomId: string; message: ChatMessage } {
+    const roomId = this.socketToRoom.get(socketId);
+    const playerId = this.socketToPlayer.get(socketId);
+    if (!roomId || !playerId) throw new Error('Người chơi không ở trong phòng nào');
+
+    const room = this.rooms.get(roomId);
+    if (!room) throw new Error('Phòng không tồn tại');
+
+    const player = room.players.get(playerId);
+    if (!player) throw new Error('Không tìm thấy người chơi');
+
+    const content = typeof rawContent === 'string' ? rawContent.trim() : '';
+    if (!content) throw new Error('Tin nhắn không được để trống');
+
+    if (type === 'text') {
+      if (content.length > 300) throw new Error('Tin nhắn quá dài (tối đa 300 ký tự)');
+    } else if (type === 'gif') {
+      if (content.length > 500) throw new Error('Đường dẫn GIF quá dài');
+      let parsed: URL;
+      try {
+        parsed = new URL(content);
+      } catch {
+        throw new Error('Đường dẫn GIF không hợp lệ');
+      }
+      if (parsed.protocol !== 'https:') {
+        throw new Error('Chỉ hỗ trợ đường dẫn GIF https://');
+      }
+    } else {
+      throw new Error('Loại tin nhắn không hợp lệ');
+    }
+
+    const message: ChatMessage = {
+      id: nanoid(),
+      playerId,
+      playerName: player.name,
+      type,
+      content,
+      timestamp: Date.now(),
+    };
+
+    room.chatMessages.push(message);
+    if (room.chatMessages.length > 50) {
+      room.chatMessages.splice(0, room.chatMessages.length - 50);
+    }
+
+    return { roomId, message };
   }
 
   /**
