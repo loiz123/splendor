@@ -50,6 +50,13 @@ export default function Board({ isOnlineMode = false, socket }: BoardProps = {})
   const [activeCard, setActiveCard] = useState<DevelopmentCard | null>(null);
   // Tapped player card overlay
   const [inspectedPlayerId, setInspectedPlayerId] = useState<string | null>(null);
+  // Tapped holding (reserved) card overlay
+  const [previewCard, setPreviewCard] = useState<{
+    card: DevelopmentCard;
+    ownerId: string;
+    ownerName: string;
+    isReserved: boolean;
+  } | null>(null);
 
   // 记录上一个状态用于对比差异触发动画
   const prevStateRef = useRef(gameState);
@@ -724,15 +731,17 @@ export default function Board({ isOnlineMode = false, socket }: BoardProps = {})
                             key={card.id}
                             id={`reserved-card-${card.id}`}
                             onClick={(e) => {
-                              if (isMe && isCurrent && !isFrozen) e.stopPropagation();
+                              e.stopPropagation();
+                              if (!isFrozen) {
+                                setPreviewCard({ card, ownerId: player.id, ownerName: player.name, isReserved: true });
+                              }
                             }}
                           >
                             <Card
                               card={card}
                               size="sm"
-                              disabled={!(isMe && isCurrent) || isFrozen}
-                              canAfford={!isFrozen && GameValidator.canPurchaseCard(player, card)}
-                              onClick={() => !isFrozen && setActiveCard(card)}
+                              disabled={!!isFrozen}
+                              canAfford={!isFrozen && isMe && isCurrent && GameValidator.canPurchaseCard(player, card)}
                             />
                           </div>
                         );
@@ -846,18 +855,23 @@ export default function Board({ isOnlineMode = false, socket }: BoardProps = {})
                     </h4>
                     <div className="flex flex-wrap gap-3 justify-center">
                       {inspectedPlayer.reservedCards.map((card) => (
-                        <div key={card.id} className="w-24 md:w-32">
+                        <div
+                          key={card.id}
+                          className="w-24 md:w-32"
+                          onClick={() => {
+                            setInspectedPlayerId(null);
+                            setPreviewCard({
+                              card,
+                              ownerId: inspectedPlayer.id,
+                              ownerName: inspectedPlayer.name,
+                              isReserved: true,
+                            });
+                          }}
+                        >
                           <Card
                             card={card}
                             size="md"
-                            disabled={!(isInspectedMe && isInspectedCurrent)}
-                            canAfford={GameValidator.canPurchaseCard(inspectedPlayer, card)}
-                            onClick={() => {
-                              if (isInspectedMe && isInspectedCurrent) {
-                                setInspectedPlayerId(null);
-                                setActiveCard(card);
-                              }
-                            }}
+                            canAfford={isInspectedMe && isInspectedCurrent && GameValidator.canPurchaseCard(inspectedPlayer, card)}
                           />
                         </div>
                       ))}
@@ -901,6 +915,122 @@ export default function Board({ isOnlineMode = false, socket }: BoardProps = {})
                       ))}
                     </div>
                   </div>
+                )}
+              </motion.div>
+            </motion.div>
+          );
+        })()}
+      </AnimatePresence>
+
+      {/* Holding card detail overlay — tap outside to close */}
+      <AnimatePresence>
+        {previewCard && (() => {
+          const { card, ownerId, ownerName, isReserved } = previewCard;
+          const canBuyNow =
+            isReserved && isMyTurn && ownerId === me.id && GameValidator.canPurchaseCard(currentPlayer, card);
+          const colorSwatch: Record<BaseGemColor, string> = {
+            diamond: '#e2e8f0',
+            sapphire: '#3b82f6',
+            emerald: '#10b981',
+            ruby: '#f43f5e',
+            onyx: '#1e293b',
+          };
+
+          return (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.16 }}
+              onClick={() => setPreviewCard(null)}
+              className="fixed inset-0 z-60 flex items-center justify-center p-4 bg-slate-900/75"
+            >
+              <motion.div
+                initial={{ scale: 0.88, opacity: 0, y: 12 }}
+                animate={{ scale: 1, opacity: 1, y: 0 }}
+                exit={{ scale: 0.92, opacity: 0, y: 8 }}
+                transition={{ duration: 0.18 }}
+                onClick={(e) => e.stopPropagation()}
+                className="w-full max-w-xs rounded-2xl bg-white dark:bg-slate-800 border-2 border-indigo-400/70 shadow-2xl p-4 space-y-4"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-bold text-slate-500 dark:text-slate-400 truncate">
+                    {ownerName} • {t('level', { level: card.level })}
+                  </span>
+                  <button
+                    onClick={() => setPreviewCard(null)}
+                    className="p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+                    aria-label="Close"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+
+                {/* Enlarged card scan */}
+                <div className="flex justify-center">
+                  <div className="w-52 aspect-[3/4.2] rounded-xl overflow-hidden shadow-xl border-2 border-slate-200 dark:border-slate-600 bg-slate-900">
+                    {card.image ? (
+                      /* eslint-disable-next-line @next/next/no-img-element */
+                      <img
+                        src={card.image}
+                        alt={`Level ${card.level} ${card.gemType} card`}
+                        className="w-full h-full object-cover"
+                        draggable={false}
+                      />
+                    ) : (
+                      <Card card={card} size="md" />
+                    )}
+                  </div>
+                </div>
+
+                {/* Card info summary (bonus, points, cost) */}
+                <div className="rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 p-3 space-y-2">
+                  <div className="flex items-center justify-between text-xs font-bold">
+                    <span className="flex items-center gap-1.5 text-slate-700 dark:text-slate-200">
+                      <span
+                        className="w-3.5 h-3.5 rounded-sm inline-block border border-slate-300 dark:border-slate-600"
+                        style={{ backgroundColor: colorSwatch[card.gemType] }}
+                      />
+                      {t(`gem.${card.gemType}`)}
+                    </span>
+                    <span className="text-indigo-600 dark:text-indigo-400">
+                      {t('score')}: {card.score}
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {(Object.entries(card.cost) as [BaseGemColor, number][]).map(([color, amount]) => {
+                      if (!amount) return null;
+                      return (
+                        <div
+                          key={color}
+                          className="flex items-center gap-1 bg-white dark:bg-slate-800 px-2 py-0.5 rounded-md border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200"
+                        >
+                          <span
+                            className="w-3 h-3 rounded-full inline-block border border-slate-300 dark:border-slate-600"
+                            style={{ backgroundColor: colorSwatch[color] }}
+                          />
+                          <span>{amount}</span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {isReserved && isMyTurn && ownerId === me.id && (
+                  <button
+                    onClick={() => {
+                      setPreviewCard(null);
+                      setActiveCard(card);
+                    }}
+                    disabled={!canBuyNow}
+                    className={`w-full py-2.5 rounded-xl font-bold text-sm transition-all cursor-pointer ${
+                      canBuyNow
+                        ? 'bg-emerald-500 text-white hover:bg-emerald-600 shadow'
+                        : 'bg-slate-200 dark:bg-slate-700 text-slate-400 cursor-not-allowed'
+                    }`}
+                  >
+                    {t('purchaseCard')}
+                  </button>
                 )}
               </motion.div>
             </motion.div>
