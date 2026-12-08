@@ -48,6 +48,8 @@ export default function Board({ isOnlineMode = false, socket }: BoardProps = {})
 
   // 当前点击选中的卡牌（准备购买或保留）
   const [activeCard, setActiveCard] = useState<DevelopmentCard | null>(null);
+  // Tapped player card overlay
+  const [inspectedPlayerId, setInspectedPlayerId] = useState<string | null>(null);
 
   // 记录上一个状态用于对比差异触发动画
   const prevStateRef = useRef(gameState);
@@ -307,6 +309,7 @@ export default function Board({ isOnlineMode = false, socket }: BoardProps = {})
   const canConfirm = GameValidator.canTakeChips(gameState.bank, selectedChips);
 
   const currentPlayer = gameState.players[gameState.currentPlayerIndex];
+  const inspectedPlayer = inspectedPlayerId ? gameState.players.find((p) => p.id === inspectedPlayerId) ?? null : null;
 
   return (
     <div className="flex flex-col w-full max-w-7xl mx-auto gap-3 md:gap-8 p-2 md:p-4 h-full min-h-screen relative">
@@ -578,8 +581,9 @@ export default function Board({ isOnlineMode = false, socket }: BoardProps = {})
               key={player.id}
               id={`player-status-${player.id}`}
               animate={isCurrent ? { y: -5 } : { y: 0 }}
+              onClick={() => setInspectedPlayerId(player.id)}
               className={`
-                relative py-1 px-2.5 md:p-4 rounded-xl md:rounded-2xl border-2 transition-all
+                relative py-1 px-2.5 md:p-4 rounded-xl md:rounded-2xl border-2 transition-all cursor-pointer hover:border-indigo-300 dark:hover:border-indigo-500
                 ${isCurrent ? 'bg-white dark:bg-slate-800 border-indigo-400 shadow-lg' : 'bg-white/80 dark:bg-slate-800/80 border-slate-200 dark:border-slate-700 shadow-sm'}
               `}
             >
@@ -716,7 +720,13 @@ export default function Board({ isOnlineMode = false, socket }: BoardProps = {})
                       {displayCards.map((card) => {
                         const isFrozen = (card as DevelopmentCard & { isFrozen?: boolean }).isFrozen;
                         return (
-                          <div key={card.id} id={`reserved-card-${card.id}`}>
+                          <div
+                            key={card.id}
+                            id={`reserved-card-${card.id}`}
+                            onClick={(e) => {
+                              if (isMe && isCurrent && !isFrozen) e.stopPropagation();
+                            }}
+                          >
                             <Card
                               card={card}
                               size="sm"
@@ -740,6 +750,164 @@ export default function Board({ isOnlineMode = false, socket }: BoardProps = {})
           );
         })}
       </div>
+      {/* Player detail overlay — tap outside to close */}
+      <AnimatePresence>
+        {inspectedPlayer && (() => {
+          const isInspectedMe = inspectedPlayer.id === me.id;
+          const isInspectedCurrent = gameState.players[gameState.currentPlayerIndex].id === inspectedPlayer.id;
+          const isInspectedAI = socket?.roomState?.players.find((p) => p.id === inspectedPlayer.id)?.isAIControlled;
+          const totalChips = Object.values(inspectedPlayer.chips).reduce((acc, curr) => acc + curr, 0);
+
+          return (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.16 }}
+              onClick={() => setInspectedPlayerId(null)}
+              className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/65"
+            >
+              <motion.div
+                initial={{ scale: 0.92, opacity: 0, y: 12 }}
+                animate={{ scale: 1, opacity: 1, y: 0 }}
+                exit={{ scale: 0.94, opacity: 0, y: 8 }}
+                transition={{ duration: 0.18 }}
+                onClick={(e) => e.stopPropagation()}
+                className="w-full max-w-lg max-h-[85vh] overflow-y-auto rounded-2xl bg-white dark:bg-slate-800 border-2 border-indigo-400/70 shadow-2xl p-4 md:p-6 space-y-4"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <h3 className="text-lg md:text-xl font-black truncate text-slate-800 dark:text-slate-100">
+                      {inspectedPlayer.name} {isInspectedMe && t('youTag')}
+                    </h3>
+                    {isInspectedAI && (
+                      <span className="shrink-0 rounded-full px-2 py-0.5 text-xs font-bold bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200">
+                        🤖 AI
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <div className="bg-slate-800 px-2.5 py-1 rounded-lg text-sm flex justify-center">
+                      <ScoreCounter score={inspectedPlayer.score} />
+                    </div>
+                    <button
+                      onClick={() => setInspectedPlayerId(null)}
+                      className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 cursor-pointer"
+                      aria-label="Close"
+                    >
+                      <X className="w-5 h-5" />
+                    </button>
+                  </div>
+                </div>
+
+                {/* Bonuses & Chips */}
+                <div className="flex flex-wrap items-center justify-between gap-3 p-3 rounded-xl bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-700">
+                  <div className="flex flex-wrap gap-2">
+                    {(['diamond', 'sapphire', 'emerald', 'ruby', 'onyx'] as const).map((color) => {
+                      const bonus = inspectedPlayer.cards.filter((c) => c.gemType === color).length;
+                      const chip = inspectedPlayer.chips[color] || 0;
+                      return (
+                        <div key={color} className="flex items-center gap-1 bg-white dark:bg-slate-800 px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-700">
+                          <div
+                            className="w-4 h-4 rounded-sm flex items-center justify-center"
+                            style={{
+                              backgroundColor:
+                                color === 'diamond'
+                                  ? '#e2e8f0'
+                                  : color === 'sapphire'
+                                    ? '#3b82f6'
+                                    : color === 'emerald'
+                                      ? '#10b981'
+                                      : color === 'ruby'
+                                        ? '#f43f5e'
+                                        : '#1e293b',
+                            }}
+                          >
+                            <GemCostText color={color} count={bonus} />
+                          </div>
+                          <span className="text-xs font-bold text-slate-500 dark:text-slate-400">+{chip}</span>
+                        </div>
+                      );
+                    })}
+                    <div className="flex items-center gap-1 bg-white dark:bg-slate-800 px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-700">
+                      <div className="w-4 h-4 rounded-full bg-amber-400 flex items-center justify-center">
+                        <GemCostText color="gold" count={inspectedPlayer.chips.gold || 0} />
+                      </div>
+                    </div>
+                  </div>
+                  <span className="text-xs font-bold text-slate-500 dark:text-slate-400">{totalChips}/10</span>
+                </div>
+
+                {/* Reserved Cards */}
+                {inspectedPlayer.reservedCards.length > 0 && (
+                  <div className="space-y-2">
+                    <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                      {t('reserved')} ({inspectedPlayer.reservedCards.length}/3)
+                    </h4>
+                    <div className="flex flex-wrap gap-3 justify-center">
+                      {inspectedPlayer.reservedCards.map((card) => (
+                        <div key={card.id} className="w-24 md:w-32">
+                          <Card
+                            card={card}
+                            size="md"
+                            disabled={!(isInspectedMe && isInspectedCurrent)}
+                            canAfford={GameValidator.canPurchaseCard(inspectedPlayer, card)}
+                            onClick={() => {
+                              if (isInspectedMe && isInspectedCurrent) {
+                                setInspectedPlayerId(null);
+                                setActiveCard(card);
+                              }
+                            }}
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Owned Nobles */}
+                {inspectedPlayer.nobles.length > 0 && (
+                  <div className="space-y-2">
+                    <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                      {t('nobles')} ({inspectedPlayer.nobles.length})
+                    </h4>
+                    <div className="flex flex-wrap gap-2">
+                      {inspectedPlayer.nobles.map((noble) => (
+                        <div
+                          key={noble.id}
+                          className="w-16 h-16 md:w-20 md:h-20 rounded-lg overflow-hidden bg-slate-900 border-2 border-amber-300/80 shadow"
+                        >
+                          {noble.image ? (
+                            /* eslint-disable-next-line @next/next/no-img-element */
+                            <img src={noble.image} alt="Noble" className="w-full h-full object-cover" draggable={false} />
+                          ) : (
+                            <span className="p-2 font-black text-white">{noble.score}</span>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Purchased Cards */}
+                {inspectedPlayer.cards.length > 0 && (
+                  <div className="space-y-2">
+                    <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                      {t('developmentCards')} ({inspectedPlayer.cards.length})
+                    </h4>
+                    <div className="flex flex-wrap gap-1.5">
+                      {inspectedPlayer.cards.map((card) => (
+                        <Card key={card.id} card={card} size="sm" disabled canAfford={false} />
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </motion.div>
+            </motion.div>
+          );
+        })()}
+      </AnimatePresence>
+
       <Settlement isOnlineMode={isOnlineMode} socket={socket} />
     </div>
   );
