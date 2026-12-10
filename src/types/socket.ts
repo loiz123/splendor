@@ -32,6 +32,14 @@ export interface ClientToServerEvents {
     callback: (response: { success: boolean; error?: string }) => void,
   ) => void;
   'room:toggle_ready': (callback: (response: { success: boolean; error?: string }) => void) => void;
+  'room:add_bot': (
+    payload: { difficulty: 'easy' | 'hard' },
+    callback: (response: { success: boolean; error?: string }) => void,
+  ) => void;
+  'room:remove_bot': (
+    payload: { botId: string },
+    callback: (response: { success: boolean; error?: string }) => void,
+  ) => void;
 
   // 大厅操作
   'lobby:subscribe': () => void; // 进入大厅页面，订阅房间列表推送
@@ -103,6 +111,8 @@ export interface PlayerInfo {
   isOnline: boolean;
   isReady: boolean;
   isAIControlled?: boolean;
+  isBot?: boolean;
+  aiDifficulty?: 'easy' | 'hard';
   socketId: string;
 }
 

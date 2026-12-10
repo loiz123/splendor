@@ -6,7 +6,7 @@ import { createInitialGameState } from '@/lib/mockData';
 import Board from '@/components/game/Board';
 import WaitingRoom from '@/components/game/WaitingRoom';
 import { useParams, useRouter } from 'next/navigation';
-import { SimpleAI } from '@/engine/ai';
+import { SimpleAI, AIDifficulty, getBotDisplayName } from '@/engine/ai';
 import { GameActions } from '@/engine/actions';
 import Link from 'next/link';
 import { TIME_AI_THINKING, TURN_TIME_LIMIT } from '@/constants/config';
@@ -132,30 +132,50 @@ export default function GamePage() {
   // 单机模式：初始化游戏
   useEffect(() => {
     if (!isOnlineMode && !gameState && me) {
-      const players = [
-        me,
-        {
-          id: 'player-2',
-          name: 'AI Bot 1',
+      let botDiffs: AIDifficulty[] = ['hard'];
+      if (typeof window !== 'undefined') {
+        try {
+          const raw = sessionStorage.getItem('splendor_offline_bots');
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed) && parsed.length >= 1 && parsed.length <= 3) {
+              botDiffs = parsed.map((d) => (d === 'easy' ? 'easy' : 'hard'));
+            }
+          }
+        } catch {
+          // Ignore malformed sessionStorage
+        }
+      }
+
+      const usedNames = [me.name];
+      const botPlayers = botDiffs.map((diff, i) => {
+        const name = getBotDisplayName(diff, usedNames);
+        usedNames.push(name);
+        return {
+          id: `bot-${diff}-${i + 1}`,
+          name,
           chips: { diamond: 0, sapphire: 0, emerald: 0, ruby: 0, onyx: 0, gold: 0 },
           cards: [],
           reservedCards: [],
           nobles: [],
           score: 0,
-        },
-      ];
-      setGameState(createInitialGameState(players));
+        };
+      });
+
+      setGameState(createInitialGameState([me, ...botPlayers]));
     }
   }, [isOnlineMode, gameState, me, setGameState]);
 
   // 单机模式：AI 回合处理
   useEffect(() => {
     if (!isOnlineMode && gameState && gameState.gameStatus === 'playing') {
-      const currentPlayer = gameState.players[gameState.currentPlayerIndex];
-      if (currentPlayer.id.startsWith('player-')) {
+      const activeId = gameState.pendingDiscard?.playerId ?? gameState.players[gameState.currentPlayerIndex]?.id;
+      if (activeId && (activeId.startsWith('bot-') || activeId.startsWith('player-'))) {
+        const difficulty: AIDifficulty = activeId.startsWith('bot-easy-') ? 'easy' : 'hard';
         // 模拟 AI 思考时间
         const timer = setTimeout(() => {
-          const newState = SimpleAI.getBestAction(gameState, currentPlayer.id);
+          let newState = SimpleAI.getBestAction(gameState, activeId, difficulty);
+          if (newState === gameState) newState = GameActions.passTurn(gameState, activeId);
           setGameState(newState);
         }, TIME_AI_THINKING);
         return () => clearTimeout(timer);
@@ -276,6 +296,8 @@ export default function GamePage() {
               onLeaveRoom={handleBackToLobby}
               onToggleReady={handleToggleReady}
               onChangeName={handleChangeName}
+              onAddBot={socket.addBot}
+              onRemoveBot={socket.removeBot}
               activeBubbles={socket.activeBubbles}
             />
             <ChatWidget

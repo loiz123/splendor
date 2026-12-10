@@ -7,6 +7,7 @@ import { nanoid } from 'nanoid';
 import { useGameStore } from '@/store/useGameStore';
 import { useSocket } from '@/hooks/useSocket';
 import { RoomState, TurnTimeLimitOption } from '@/types/socket';
+import { AIDifficulty } from '@/engine/ai';
 import { toast } from 'react-hot-toast';
 import { getOrGenerateUsername, saveUsername } from '@/utils/username';
 import { getSocketUrl } from '@/lib/socketUrl';
@@ -35,6 +36,7 @@ export default function LobbyPage() {
   const [createPasswordInput, setCreatePasswordInput] = useState('');
   const [playerCount, setPlayerCount] = useState<2 | 3 | 4>(2);
   const [turnTimeLimit, setTurnTimeLimit] = useState<TurnTimeLimitOption>(60);
+  const [offlineBots, setOfflineBots] = useState<AIDifficulty[]>(['hard']);
   const [gameMode, setGameMode] = useState<GameMode>('offline');
   const [isLoading, setIsLoading] = useState(false);
   const [guideKey, setGuideKey] = useState(0);
@@ -165,6 +167,9 @@ export default function LobbyPage() {
       score: 0,
     });
 
+    if (typeof window !== 'undefined') {
+      sessionStorage.setItem('splendor_offline_bots', JSON.stringify(offlineBots));
+    }
     const roomId = nanoid(6);
     router.push(`/${locale}/game/${roomId}`);
   };
@@ -221,6 +226,55 @@ export default function LobbyPage() {
               placeholder={commonT('guest')}
             />
           </div>
+
+          {/* Offline mode: AI bot roster (1–3 bots) */}
+          {gameMode === 'offline' && (
+            <div className="space-y-2">
+              <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 ml-1">
+                {t('aiOpponents')} ({offlineBots.length}/3)
+              </label>
+              <div className="space-y-1.5">
+                {offlineBots.map((diff, idx) => (
+                  <div
+                    key={idx}
+                    className="flex items-center justify-between px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-700/60 border border-slate-200 dark:border-slate-600 text-sm"
+                  >
+                    <span className="font-medium text-slate-700 dark:text-slate-200 truncate">
+                      🤖 {diff === 'easy' ? 'ipad kid (ez)' : 'thua thì nín (skibidi)'}
+                    </span>
+                    {offlineBots.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() => setOfflineBots((prev) => prev.filter((_, i) => i !== idx))}
+                        className="text-slate-400 hover:text-rose-500 px-1.5 font-bold cursor-pointer"
+                        aria-label="Remove bot"
+                      >
+                        ✕
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </div>
+              {offlineBots.length < 3 && (
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setOfflineBots((prev) => (prev.length < 3 ? [...prev, 'easy'] : prev))}
+                    className="flex-1 py-1.5 px-2 rounded-lg border border-emerald-300 dark:border-emerald-700 bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-300 text-xs font-semibold hover:bg-emerald-100 dark:hover:bg-emerald-900/40 transition-colors cursor-pointer"
+                  >
+                    + ipad kid (ez)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setOfflineBots((prev) => (prev.length < 3 ? [...prev, 'hard'] : prev))}
+                    className="flex-1 py-1.5 px-2 rounded-lg border border-rose-300 dark:border-rose-700 bg-rose-50 dark:bg-rose-900/20 text-rose-700 dark:text-rose-300 text-xs font-semibold hover:bg-rose-100 dark:hover:bg-rose-900/40 transition-colors cursor-pointer"
+                  >
+                    + thua thì nín (skibidi)
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
 
           {/* 在线模式：玩家数量选择 */}
           {gameMode === 'online' && (

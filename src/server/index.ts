@@ -269,6 +269,32 @@ io.on('connection', (socket) => {
     }
   });
 
+  // 添加 AI 玩家
+  socket.on('room:add_bot', ({ difficulty }, callback) => {
+    try {
+      const { roomId, bot } = roomManager.addBot(socket.id, difficulty);
+      callback({ success: true });
+      io.to(roomId).emit('room:updated', { roomState: roomManager.getRoomState(roomId)! });
+      broadcastLobbyList(io, roomManager);
+      console.log(`[Room] Added bot ${bot.name} (${bot.aiDifficulty}) to room ${roomId}`);
+    } catch (error) {
+      callback({ success: false, error: (error as Error).message });
+    }
+  });
+
+  // 移除 AI 玩家
+  socket.on('room:remove_bot', ({ botId }, callback) => {
+    try {
+      const { roomId } = roomManager.removeBot(socket.id, botId);
+      callback({ success: true });
+      io.to(roomId).emit('room:updated', { roomState: roomManager.getRoomState(roomId)! });
+      broadcastLobbyList(io, roomManager);
+      console.log(`[Room] Removed bot ${botId} from room ${roomId}`);
+    } catch (error) {
+      callback({ success: false, error: (error as Error).message });
+    }
+  });
+
   // ========== 游戏操作 ==========
 
   // 请求开始游戏

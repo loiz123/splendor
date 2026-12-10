@@ -59,7 +59,7 @@ export class GameServer {
     // 重置所有玩家的准备状态
     this.roomManager.resetReadyStates(roomId);
     for (const p of room.players.values()) {
-      p.isAIControlled = false;
+      p.isAIControlled = !!p.isBot;
     }
 
     // 广播游戏开始
@@ -331,7 +331,7 @@ export class GameServer {
     this.clearAIMoveTimer(roomId);
     this.clearDisconnectTimersForRoom(roomId);
     for (const p of room.players.values()) {
-      p.isAIControlled = false;
+      p.isAIControlled = !!p.isBot;
     }
     this.roomManager.resetReadyStates(roomId);
     this.io.to(roomId).emit('game:end', {
@@ -412,8 +412,8 @@ export class GameServer {
     const room = this.roomManager.getRoom(roomId);
     if (!room || room.status !== 'playing' || !room.gameState) return;
 
-    // Pause AI if every player in the room is offline to avoid wasting server CPU
-    if (Array.from(room.players.values()).every((p) => !p.isOnline)) return;
+    // Pause AI if no human player is currently online to avoid wasting server CPU
+    if (!Array.from(room.players.values()).some((p) => !p.isBot && p.isOnline)) return;
 
     const activePlayerId =
       room.gameState.pendingDiscard?.playerId ?? room.gameState.players[room.gameState.currentPlayerIndex]?.id;
@@ -433,7 +433,11 @@ export class GameServer {
       const currentInfo = currentPlayerId ? currentRoom.players.get(currentPlayerId) : undefined;
       if (!currentPlayerId || !currentInfo?.isAIControlled) return;
 
-      let nextState = SimpleAI.getBestAction(currentRoom.gameState, currentPlayerId);
+      let nextState = SimpleAI.getBestAction(
+        currentRoom.gameState,
+        currentPlayerId,
+        currentInfo.aiDifficulty ?? 'hard',
+      );
       if (nextState === currentRoom.gameState) {
         nextState = GameActions.passTurn(currentRoom.gameState, currentPlayerId);
       }

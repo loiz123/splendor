@@ -1,5 +1,6 @@
 import { nanoid, customAlphabet } from 'nanoid';
 import { Room, PlayerInfo, RoomState, LobbyRoomInfo, TurnTimeLimitOption, ChatMessage } from '../types/socket';
+import { AIDifficulty, getBotDisplayName } from '../engine/ai';
 
 // 自定义房间号字符集: a-z (除了l) + 0-9，全部小写
 const generateRoomId = customAlphabet('abcdefghijkmnopqrstuvwxyz0123456789', 8);
@@ -112,18 +113,13 @@ export class RoomManager {
     // 移除玩家
     room.players.delete(playerId);
 
-    // 如果是房主离开，转移房主权限或删除房间
-    if (room.hostId === playerId) {
-      if (room.players.size > 0) {
-        // 转移给第一个在线玩家
-        const newHost = Array.from(room.players.values()).find((p) => p.isOnline);
-        if (newHost) {
-          room.hostId = newHost.id;
-        }
-      } else {
-        // 房间空了，删除房间
-        this.rooms.delete(roomId);
-      }
+    const remainingHumans = Array.from(room.players.values()).filter((p) => !p.isBot);
+    if (remainingHumans.length === 0) {
+      // No human players left — delete room so bot-only rooms don't leak
+      this.rooms.delete(roomId);
+    } else if (room.hostId === playerId) {
+      const newHost = remainingHumans.find((p) => p.isOnline) || remainingHumans[0];
+      room.hostId = newHost.id;
     }
 
     // 清理映射
@@ -244,8 +240,53 @@ export class RoomManager {
     if (!room) return;
 
     for (const player of room.players.values()) {
-      player.isReady = false;
+      player.isReady = !!player.isBot;
     }
+  }
+
+  addBot(socketId: string, difficulty: AIDifficulty): { roomId: string; bot: PlayerInfo } {
+    const roomId = this.socketToRoom.get(socketId);
+    const playerId = this.socketToPlayer.get(socketId);
+    if (!roomId || !playerId) throw new Error('Người chơi không ở trong phòng nào');
+
+    const room = this.rooms.get(roomId);
+    if (!room) throw new Error('Phòng không tồn tại');
+    if (room.hostId !== playerId) throw new Error('Chỉ chủ phòng mới có thể thêm AI');
+    if (room.status !== 'waiting' && room.status !== 'finished') throw new Error('Không thể thêm AI khi đang chơi');
+    if (room.players.size >= room.maxPlayers) throw new Error('Phòng đã đầy');
+
+    const validDifficulty: AIDifficulty = difficulty === 'easy' ? 'easy' : 'hard';
+    const existingNames = Array.from(room.players.values()).map((p) => p.name);
+    const bot: PlayerInfo = {
+      id: `bot-${nanoid(6)}`,
+      name: getBotDisplayName(validDifficulty, existingNames),
+      isOnline: true,
+      isReady: true,
+      isAIControlled: true,
+      isBot: true,
+      aiDifficulty: validDifficulty,
+      socketId: '',
+    };
+
+    room.players.set(bot.id, bot);
+    return { roomId, bot };
+  }
+
+  removeBot(socketId: string, botId: string): { roomId: string } {
+    const roomId = this.socketToRoom.get(socketId);
+    const playerId = this.socketToPlayer.get(socketId);
+    if (!roomId || !playerId) throw new Error('Người chơi không ở trong phòng nào');
+
+    const room = this.rooms.get(roomId);
+    if (!room) throw new Error('Phòng không tồn tại');
+    if (room.hostId !== playerId) throw new Error('Chỉ chủ phòng mới có thể xóa AI');
+    if (room.status !== 'waiting' && room.status !== 'finished') throw new Error('Không thể xóa AI khi đang chơi');
+
+    const target = room.players.get(botId);
+    if (!target || !target.isBot) throw new Error('Không tìm thấy AI');
+
+    room.players.delete(botId);
+    return { roomId };
   }
 
   /**

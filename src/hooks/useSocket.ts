@@ -428,6 +428,24 @@ export function useSocket(serverUrl: string, options: UseSocketOptions = {}) {
     });
   }, []);
 
+  const addBot = useCallback((difficulty: 'easy' | 'hard') => {
+    return new Promise<void>((resolve, reject) => {
+      socketRef.current?.emit('room:add_bot', { difficulty }, (response) => {
+        if (response.success) resolve();
+        else reject(new Error(response.error || tRef.current('toastSendActionFailed')));
+      });
+    });
+  }, []);
+
+  const removeBot = useCallback((botId: string) => {
+    return new Promise<void>((resolve, reject) => {
+      socketRef.current?.emit('room:remove_bot', { botId }, (response) => {
+        if (response.success) resolve();
+        else reject(new Error(response.error || tRef.current('toastSendActionFailed')));
+      });
+    });
+  }, []);
+
   // 使用 useMemo 包装返回的对象，确保引用稳定
   return useMemo(
     () => ({
@@ -452,6 +470,8 @@ export function useSocket(serverUrl: string, options: UseSocketOptions = {}) {
       subscribeLobby,
       unsubscribeLobby,
       sendChatMessage,
+      addBot,
+      removeBot,
     }),
     [
       isConnected,
@@ -474,6 +494,8 @@ export function useSocket(serverUrl: string, options: UseSocketOptions = {}) {
       subscribeLobby,
       unsubscribeLobby,
       sendChatMessage,
+      addBot,
+      removeBot,
     ],
   );
 }
